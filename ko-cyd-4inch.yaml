@@ -1,0 +1,723 @@
+### ~~~~~ KO SCREEN ~~~~~
+esphome:
+  name: ko-cyd-4inch
+  friendly_name: ko-cyd-4inch
+  on_boot:
+    priority: -100   # Run after everything else (lower = later)
+    then:
+      - output.set_level:
+          id: lcd_backlight
+          level: 0.15
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+api:
+  encryption:
+    key: "<redacted>"
+ota:
+  - platform: esphome
+    password: "<redacted>"
+wifi:
+  ssid: !secret iot_ssid
+  password: !secret iot_password
+  manual_ip:
+    static_ip: 10.0.1.50
+    gateway: 10.0.1.1
+    subnet: 255.255.255.0
+    
+## PIN ASSIGNMENTS
+spi:
+  id: hspi
+  clk_pin: GPIO14
+  mosi_pin: GPIO13
+  miso_pin: GPIO12
+## CLAUDE - PWM output for brightness control
+output:
+  - platform: ledc
+    pin: GPIO27  # Same pin as above
+    id: lcd_backlight
+    frequency: 1000Hz
+# Add a number component to control brightness
+number:
+  - platform: template
+    name: "Screen Brightness"
+    id: screen_brightness
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 15
+    optimistic: true
+    set_action:
+      - output.set_level:
+          id: lcd_backlight
+          level: !lambda 'return x / 100.0;'
+## RESOLUTION/COLOR SETUP
+display:
+  - platform: mipi_spi
+    id: lcd
+    spi_id: hspi
+    model: ST7796
+    dimensions:
+      width: 320
+      height: 480
+    cs_pin: GPIO15
+    dc_pin: GPIO2
+    color_order: BGR
+    invert_colors: false
+    spi_mode: MODE0
+#    color_depth: 8BIT
+    data_rate: 20MHz
+    auto_clear_enabled: false
+    update_interval: never
+
+# Time component for clock
+time:
+  - platform: homeassistant
+    id: homeassistant_time
+
+text_sensor:
+  - platform: homeassistant
+    id: heep_leader
+    entity_id: sensor.pve_heep_top_lxc
+  - platform: homeassistant
+    id: beeb_leader
+    entity_id: sensor.pve_beeb_top_lxc
+  - platform: homeassistant
+    id: beec_leader
+    entity_id: sensor.pve_beec_top_lxc
+
+sensor:
+## PROXMOX
+  # BEEB
+  - platform: homeassistant
+    id: beeb_temperature
+    entity_id: sensor.pve_beeb_cpu_temp
+  - platform: homeassistant
+    id: beeb_cpu
+    entity_id: sensor.pve_beeb_cpu
+  # BEEC
+  - platform: homeassistant
+    id: beec_temperature
+    entity_id: sensor.pve_beec_cpu_temp
+  - platform: homeassistant
+    id: beec_cpu
+    entity_id: sensor.pve_beec_cpu
+  # HEEP
+  - platform: homeassistant
+    id: heep_temperature
+    entity_id: sensor.pve_heep_cpu_temp
+  - platform: homeassistant
+    id: heep_cpu
+    entity_id: sensor.pve_heep_cpu
+
+# NAS Drives
+  - platform: homeassistant
+    id: syno_vol1
+    entity_id: sensor.syno_volume_1_volume_used
+  - platform: homeassistant
+    id: syno_vol2
+    entity_id: sensor.syno_volume_2_volume_used
+  - platform: homeassistant
+    id: syno_usb
+    entity_id: sensor.syno_usb_disk_1_partition_1_partition_used
+
+# Thermo/hygros
+  - platform: homeassistant
+    id: ko_temperature
+    entity_id: sensor.switchbot_thermo_screen_ko_temperature
+  - platform: homeassistant
+    id: ko_humidity
+    entity_id: sensor.switchbot_thermo_screen_ko_humidity
+  - platform: homeassistant
+    id: backyard_temperature
+    entity_id: sensor.switchbot_thermo_dongle_backyard_temperature
+  - platform: homeassistant
+    id: backyard_humidity
+    entity_id: sensor.switchbot_thermo_dongle_backyard_humidity
+  - platform: homeassistant
+    id: bedroom_temperature
+    entity_id: sensor.switchbot_thermo_screen_bedroom_temperature
+  - platform: homeassistant
+    id: bedroom_humidity
+    entity_id: sensor.switchbot_thermo_screen_bedroom_humidity
+  - platform: homeassistant
+    id: lr_temperature
+    entity_id: sensor.switchbot_thermo_dongle_lr_temperature
+  - platform: homeassistant
+    id: lr_humidity
+    entity_id: sensor.switchbot_thermo_dongle_lr_humidity
+
+font:
+  - file: "gfonts://DM+Mono@400"
+    id: Mono_16
+    size: 16
+    bpp: 4
+    glyphs: " -.,°()%/1234567890"
+  - file: "gfonts://DM+Mono@400"
+    id: Mono_20
+    size: 20
+    bpp: 4
+    glyphs: " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-.,°()%/1234567890"
+  - file: "gfonts://DM+Mono@500"
+    id: Mono_22
+    size: 22
+    bpp: 4
+    glyphs: " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-.,°()%/1234567890"
+    extras:
+      - file: "fonts/materialdesignicons-webfont.ttf"
+        glyphs:
+          - "\U000F02E3"  # mdi-bed
+          - "\U000F04B9"  # mdi-sofa
+          - "\U000F01E5"  # mdi-duck
+          - "\U000F10CE"  # mdi-beehive
+          - "\U000F0322"  # mdi-laptop
+          - "\U000F158A"  # mdi-butterfly-outline
+          - "\U000F08F3"  # mdi-nas
+          - "\U000F050F"  # thermometer
+  - file: "gfonts://DM+Mono@500"
+    id: Mono_38
+    size: 38
+    bpp: 4
+    glyphs: "-.1234567890° CF"
+  - file: "gfonts://DM+Mono@500"
+    id: Mono_54
+    size: 54
+    bpp: 4
+    glyphs: "-.:%CF 1234567890"
+  
+lvgl:
+  buffer_size: 25%
+  rotation: 270
+
+# Dark background style
+  style_definitions:
+    - id: dark_bg
+      bg_color: 0x0a0a0a
+      bg_opa: COVER
+      text_color: 0xFFFFFF
+### STRUCTURE TABLE & DATA
+  pages:
+    - id: main_page
+      bg_color: 0x0a0a0a
+      widgets:
+        - label:
+            align: TOP_MID
+            x: -115
+            y: 5
+            text: "CPU"
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            align: TOP_MID
+            x: -55
+            y: 5
+            text: "\U000F050F"
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            align: TOP_LEFT
+            x: 225
+            y: 5
+            text: "TOP"
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - obj: # BORDER
+            align: TOP_LEFT
+            x: 10
+            y: 33
+            width: 460
+            height: 1
+            bg_color: 0x444444
+            border_width: 0
+
+## beeb
+        - label:
+            align: TOP_LEFT
+            x: 5
+            y: 40
+            text: "\U000F10CE"
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            align: TOP_LEFT
+            x: 35
+            y: 40
+            text: "beeb"
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            id: beeb_cpu_label
+            align: TOP_MID
+            x: -110
+            y: 40
+            text: "--%"
+            text_font: Mono_22
+        - label:
+            id: beeb_temp_label
+            align: TOP_MID
+            x: -50
+            y: 41
+            text: "--°C"
+            text_font: Mono_20
+        - label:
+            id: beeb_leader_label
+            align: TOP_LEFT
+            x: 230
+            y: 41
+            text_font: Mono_20
+            text_color: 0xFFFFFF
+
+  ## BEEC
+        - label:
+            align: TOP_LEFT
+            x: 5
+            y: 70
+            text: "\U000F158A"
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            align: TOP_LEFT
+            x: 35
+            y: 70
+            text: "beec"
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            id: beec_cpu_label
+            align: TOP_MID
+            x: -110
+            y: 70
+            text: "--%"
+            text_font: Mono_22
+        - label:
+            id: beec_temp_label
+            align: TOP_MID
+            x: -50
+            y: 71
+            text: "--°C"
+            text_font: Mono_20
+        - label:
+            id: beec_leader_label
+            align: TOP_LEFT
+            x: 230
+            y: 71
+            text_font: Mono_20
+            text_color: 0xFFFFFF
+    ## HEEP
+        - label:
+            align: TOP_LEFT
+            x: 5
+            y: 101
+            text: "\U000F0322" # mdi:laptop
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            align: TOP_LEFT
+            x: 35
+            y: 100
+            text: "heep"
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            id: heep_cpu_label
+            align: TOP_MID
+            x: -110
+            y: 100
+            text: "--%"
+            text_font: Mono_22
+        - label:
+            id: heep_temp_label
+            align: TOP_MID
+            x: -50
+            y: 101
+            text: "--°C"
+            text_font: Mono_20
+        - label:
+            id: heep_leader_label
+            align: TOP_LEFT
+            x: 230
+            y: 101
+            text_font: Mono_20
+            text_color: 0xFFFFFF
+        - obj: # BORDER
+            align: TOP_LEFT
+            x: 10
+            y: 132
+            width: 460
+            height: 1
+            bg_color: 0x444444
+            border_width: 0
+      
+      ## SYNO
+        - label:
+            align: TOP_LEFT
+            x: 5
+            y: 139
+            text: "\U000F08F3"  # mdi-nas
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            text: "syno"
+            align: TOP_LEFT
+            x: 35
+            y: 135
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+        - label:
+            text: "/vol1"
+            align: TOP_MID
+            x: -110
+            y: 138
+            text_font: Mono_20
+            text_color: 0xFFFFFF
+        - label:
+            id: syno_vol1_label
+            text: "-"
+            align: TOP_MID
+            x: -50
+            y: 138
+            text_font: Mono_20
+        - label:
+            text: "/vol2"
+            align: TOP_LEFT
+            x: 230
+            y: 138
+            text_font: Mono_20
+            text_color: 0xFFFFFF
+        - label:
+            id: syno_vol2_label
+            text: "-"
+            align: TOP_LEFT
+            x: 300
+            y: 138
+            text_font: Mono_20
+        - label:
+            text: "/usb"
+            align: TOP_LEFT
+            x: 360
+            y: 138
+            text_font: Mono_20
+            text_color: 0xFFFFFF
+        - label:
+            id: syno_usb_label
+            text: "-"
+            align: TOP_LEFT
+            x: 420
+            y: 138
+            text_font: Mono_20
+
+
+# BOTTOM LEFT - HOUSE TEMPS/HUMIDS
+        - label:
+            text: "\U000F02E3 BR"
+            align: TOP_MID
+            x: -195
+            y: 234
+            text_font: Mono_22
+            text_color: 0xD9D9D9
+        # BORDER
+        - obj:
+            align: TOP_MID
+            x: -195
+            y: 259
+            width: 72
+            height: 1
+            bg_color: 0x666666
+            border_width: 0
+        - label:
+            id: bedroom_temperature_label
+            text: "-"
+            align: TOP_MID
+            x: -190
+            y: 256
+            text_font: Mono_38
+        - label:
+            id: bedroom_humidity_label
+            text: "-"
+            align: TOP_MID
+            x: -180
+            y: 297
+            text_font: Mono_16
+            text_color: 0xFFFFFF
+        - label:
+            text: "\U000F01E5 KO"
+            align: TOP_MID
+            x: -105
+            y: 234
+            text_font: Mono_22
+            text_color: 0xD9D9D9
+        # BORDER
+        - obj:
+            align: TOP_MID
+            x: -105
+            y: 259
+            width: 72
+            height: 1
+            bg_color: 0x666666
+            border_width: 0
+        - label:
+            id: ko_temperature_label
+            text: "-"
+            align: TOP_MID
+            x: -105
+            y: 256
+            text_font: Mono_38
+        - label:
+            id: ko_humidity_label
+            text: "-"
+            align: TOP_MID
+            x: -90
+            y: 297
+            text_font: Mono_16
+            text_color: 0xFFFFFF
+        - label:
+            text: "\U000F04B9 LR"
+            align: TOP_MID
+            x: -15
+            y: 234
+            text_font: Mono_22
+            text_color: 0xD9D9D9
+        # BORDER
+        - obj:
+            align: TOP_MID
+            x: -15
+            y: 259
+            width: 72
+            height: 1
+            bg_color: 0x666666
+            border_width: 0
+        - label:
+            id: lr_temperature_label
+            text: "-"
+            align: TOP_MID
+            x: -15
+            y: 256
+            text_font: Mono_38
+        - label:
+            id: lr_humidity_label
+            text: "-"
+            align: TOP_MID
+            x: -5
+            y: 297
+            text_font: Mono_16
+            text_color: 0xFFFFFF
+            
+        # Time display
+        - label:
+            id: time_display
+            text: "--:--"
+            align: BOTTOM_MID
+            x: 145
+            y: -25
+            text_font: Mono_54
+            text_color: 0x00FF00        
+        # Date display
+        - label:
+            id: date_display
+            text: "Loading..."
+            align: BOTTOM_MID
+            x: 145
+            y: -7
+            text_font: Mono_22
+            text_color: 0xFFFFFF
+
+# Update all values every 10 seconds
+interval:
+  - interval: 10s
+    then:
+      - lvgl.label.update:
+          id: beeb_temp_label
+          text: !lambda |-
+            if (isnan(id(beeb_temperature).state)) return "N/A";
+            return str_sprintf("%.0f°", id(beeb_temperature).state);
+          text_color: !lambda |-
+            if (isnan(id(beeb_temperature).state)) return lv_color_hex(0xFFFFFF);
+            float val = id(beeb_temperature).state;
+            if (val < 60) return lv_color_hex(0xBFBFBF);      // gray
+            if (val < 70) return lv_color_hex(0xFFFFFF);      // white
+            if (val < 80) return lv_color_hex(0xFFFF00);      // yellow
+            if (val < 90) return lv_color_hex(0xFFA500);      // orange
+            return lv_color_hex(0xFF4444);                     // bright red
+      - lvgl.label.update:
+          id: beeb_cpu_label
+          text: !lambda |-
+            if (isnan(id(beeb_cpu).state)) return "N/A";
+            return str_sprintf("%.0f%%", id(beeb_cpu).state);
+          text_color: !lambda |-
+            if (isnan(id(beeb_cpu).state)) return lv_color_hex(0xFFFFFF);
+            float val = id(beeb_cpu).state;
+            if (val < 10) return lv_color_hex(0xBFBFBF);      // gray
+            if (val < 30) return lv_color_hex(0xFFFFFF);      // white
+            if (val < 50) return lv_color_hex(0x00FF00);      // green
+            if (val < 70) return lv_color_hex(0xFFFF00);      // yellow
+            if (val < 90) return lv_color_hex(0xFFA500);      // orange
+            return lv_color_hex(0xFF4444);                     // bright red
+      - lvgl.label.update:
+          id: beeb_leader_label
+          text: !lambda |-
+            return id(beeb_leader).state.c_str();
+
+    ## BEEC
+      - lvgl.label.update:
+          id: beec_temp_label
+          text: !lambda |-
+            if (isnan(id(beec_temperature).state)) return "N/A";
+            return str_sprintf("%.0f°", id(beec_temperature).state);
+          text_color: !lambda |-
+            if (isnan(id(beec_temperature).state)) return lv_color_hex(0xFFFFFF);
+            float val = id(beec_temperature).state;
+            if (val < 60) return lv_color_hex(0xBFBFBF);      // gray
+            if (val < 70) return lv_color_hex(0xFFFFFF);      // white
+            if (val < 80) return lv_color_hex(0xFFFF00);      // yellow
+            if (val < 90) return lv_color_hex(0xFFA500);      // orange
+            return lv_color_hex(0xFF4444);                     // bright red
+      - lvgl.label.update:
+          id: beec_cpu_label
+          text: !lambda |-
+            if (isnan(id(beec_cpu).state)) return "N/A";
+            return str_sprintf("%.0f%%", id(beec_cpu).state);
+          text_color: !lambda |-
+            if (isnan(id(beec_cpu).state)) return lv_color_hex(0xFFFFFF);
+            float val = id(beec_cpu).state;
+            if (val < 10) return lv_color_hex(0xCCCCCC);      // gray
+            if (val < 30) return lv_color_hex(0xFFFFFF);      // white
+            if (val < 50) return lv_color_hex(0x00FF00);      // green
+            if (val < 70) return lv_color_hex(0xFFFF00);      // yellow
+            if (val < 90) return lv_color_hex(0xFFA500);      // orange
+            return lv_color_hex(0xFF4444);                     // bright red
+      - lvgl.label.update:
+          id: beec_leader_label
+          text: !lambda |-
+            return id(beec_leader).state.c_str();
+
+    ## PVE
+      - lvgl.label.update:
+          id: heep_temp_label
+          text: !lambda |-
+            if (isnan(id(heep_temperature).state)) return "N/A";
+            return str_sprintf("%.0f°", id(heep_temperature).state);
+          text_color: !lambda |-
+            if (isnan(id(heep_temperature).state)) return lv_color_hex(0xFFFFFF);
+            float val = id(heep_temperature).state;
+            if (val < 60) return lv_color_hex(0xCCCCCC);      // gray
+            if (val < 70) return lv_color_hex(0xFFFFFF);      // white
+            if (val < 80) return lv_color_hex(0xFFFF00);      // yellow
+            if (val < 90) return lv_color_hex(0xFFA500);      // orange
+            return lv_color_hex(0xFF4444);                     // bright red
+      - lvgl.label.update:
+          id: heep_cpu_label
+          text: !lambda |-
+            if (isnan(id(heep_cpu).state)) return "N/A";
+            return str_sprintf("%.0f%%", id(heep_cpu).state);
+          text_color: !lambda |-
+            if (isnan(id(heep_cpu).state)) return lv_color_hex(0xFFFFFF);
+            float val = id(heep_cpu).state;
+            if (val < 10) return lv_color_hex(0xCCCCCC);      // gray
+            if (val < 30) return lv_color_hex(0xFFFFFF);      // white
+            if (val < 50) return lv_color_hex(0x00FF00);      // green
+            if (val < 70) return lv_color_hex(0xFFFF00);      // yellow
+            if (val < 90) return lv_color_hex(0xFFA500);      // orange
+            return lv_color_hex(0xFF4444);                     // bright red
+      - lvgl.label.update:
+          id: heep_leader_label
+          text: !lambda |-
+            return id(heep_leader).state.c_str();
+
+  # SYNO DRIVEMON
+      - lvgl.label.update:
+          id: syno_vol1_label
+          text: !lambda |-
+            return str_sprintf("%.0f%%", id(syno_vol1).state);
+          text_color: !lambda |-
+            if (isnan(id(syno_vol1).state)) return lv_color_hex(0xFFFFFF);
+            float val = id(syno_vol1).state;
+            if (val < 40) return lv_color_hex(0x00FF00);      // green
+            if (val < 60) return lv_color_hex(0xFFFF00);      // yellow
+            if (val < 80) return lv_color_hex(0xFFA500);      // orange
+            return lv_color_hex(0xFF4444);                     // bright red
+
+      - lvgl.label.update:
+          id: syno_vol2_label
+          text: !lambda |-
+            return str_sprintf("%.0f%%", id(syno_vol2).state);
+          text_color: !lambda |-
+            if (isnan(id(syno_vol2).state)) return lv_color_hex(0xFFFFFF);
+            float val = id(syno_vol2).state;
+            if (val < 40) return lv_color_hex(0x00FF00);      // green
+            if (val < 60) return lv_color_hex(0xFFFF00);      // yellow
+            if (val < 80) return lv_color_hex(0xFFA500);      // orange
+            return lv_color_hex(0xFF4444);                     // bright red
+
+      - lvgl.label.update:
+          id: syno_usb_label
+          text: !lambda |-
+            return str_sprintf("%.0f%%", id(syno_usb).state);
+          text_color: !lambda |-
+            if (isnan(id(syno_usb).state)) return lv_color_hex(0xFFFFFF);
+            float val = id(syno_usb).state;
+            if (val < 40) return lv_color_hex(0x00FF00);      // green
+            if (val < 60) return lv_color_hex(0xFFFF00);      // yellow
+            if (val < 80) return lv_color_hex(0xFFA500);      // orange
+            return lv_color_hex(0xFF4444);                     // bright red
+
+            
+## House sensors ##
+      - lvgl.label.update:
+          id: bedroom_temperature_label
+          text: !lambda |-
+            return str_sprintf("%.0f°", id(bedroom_temperature).state);
+          text_color: !lambda |-
+            float temp = id(bedroom_temperature).state;
+            if (temp < 66) return lv_color_hex(0x6666FF);    // blue
+            if (temp < 69) return lv_color_hex(0x9999FF);    // blue-gray
+            if (temp < 72) return lv_color_hex(0xFFFFFF);    // white
+            if (temp < 75) return lv_color_hex(0xFFC266);    // light orange
+            return lv_color_hex(0xFF6666);                   // light red
+      - lvgl.label.update:
+          id: bedroom_humidity_label
+          text: !lambda |-
+            return str_sprintf("%.0f%%", id(bedroom_humidity).state);
+      - lvgl.label.update:
+          id: ko_temperature_label
+          text: !lambda |-
+            return str_sprintf("%.0f°", id(ko_temperature).state);
+          text_color: !lambda |-
+            float temp = id(ko_temperature).state;
+            if (temp < 66) return lv_color_hex(0x6666FF);    // blue
+            if (temp < 69) return lv_color_hex(0x9999FF);    // blue-gray
+            if (temp < 72) return lv_color_hex(0xFFFFFF);    // white
+            if (temp < 75) return lv_color_hex(0xFFC266);    // light orange
+            return lv_color_hex(0xFF6666);                   // light red
+      - lvgl.label.update:
+          id: ko_humidity_label
+          text: !lambda |-
+            return str_sprintf("%.0f%%", id(ko_humidity).state);
+      - lvgl.label.update:
+          id: lr_temperature_label
+          text: !lambda |-
+            return str_sprintf("%.0f°", id(lr_temperature).state);
+          text_color: !lambda |-
+            float temp = id(lr_temperature).state;
+            if (temp < 66) return lv_color_hex(0x6666FF);    // blue
+            if (temp < 69) return lv_color_hex(0x9999FF);    // blue-gray
+            if (temp < 72) return lv_color_hex(0xFFFFFF);    // white
+            if (temp < 75) return lv_color_hex(0xFFC266);    // light orange
+            return lv_color_hex(0xFF6666);                   // light red
+      - lvgl.label.update:
+          id: lr_humidity_label
+          text: !lambda |-
+            return str_sprintf("%.0f%%", id(lr_humidity).state);
+
+    # Update time & date
+      - lvgl.label.update:
+          id: time_display
+          text: !lambda |-
+            return id(homeassistant_time).now().strftime("%H:%M").c_str();
+      - lvgl.label.update:
+          id: date_display
+          text: !lambda |-
+            return id(homeassistant_time).now().strftime("%a, %b %d").c_str();
