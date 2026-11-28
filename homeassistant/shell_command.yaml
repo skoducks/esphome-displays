@@ -1,0 +1,4 @@
+# Add to configuration.yaml w/o quotes: "shell_command: !include shell_command.yaml"
+
+pve_mqtt_sync: "python3 /config/prometheus_scripts/pve_mqtt.py"
+pve_mqtt_commit: "python3 /config/prometheus_scripts/pve_mqtt.py commit"
