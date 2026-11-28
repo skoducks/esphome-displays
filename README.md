@@ -1,6 +1,7 @@
 This is to share my esp32 displays that I make in Home Assistant/ESPHome. The displays are capable of touch functions, but I am just using them as an 'always on' screen that has the exact info I want to see from HA (on a dark background). This is my first github repo/project, sorry in advance for not fully understanding how everything works. 
 
 **ko-cyd-4inch:**
+<img width="1350" height="988" alt="IMG_1937_preview" src="https://github.com/user-attachments/assets/48a01551-6629-496d-9453-8218081e0bb5" />
 
 **esp-screen1 (4.0 inch, 320x480):**
 
