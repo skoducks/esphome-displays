@@ -1,6 +1,7 @@
 # This replaces the proxmoxVE custom integration I was previously using from HACS
 ## Separate automation calls this script
 ### Change prometheus.MYDOMAIN.COM to your own prometheus instance
+#### 3 Clustered PVE hosts - Change proxmox host names from beeb, beec, and heep to your own 
 import json, os, sys, urllib.parse, urllib.request
 
 PROM = "https://prometheus.MYDOMAIN.COM/api/v1/query"
