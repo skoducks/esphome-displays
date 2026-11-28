@@ -1,0 +1,44 @@
+# Create new automation in GUI and it will add itself to automations.yaml
+
+# New automation ui > click 'edit in yaml' and add this:
+alias: PVE - sync MQTT
+triggers:
+  - trigger: time_pattern
+    minutes: /1
+actions:
+  - action: shell_command.pve_mqtt_sync
+    response_variable: gen
+  - condition: template
+    value_template: '{{ gen.returncode == 0 }}'
+  - repeat:
+      for_each: '{{ gen.stdout | from_json }}'
+      sequence:
+        - action: mqtt.publish
+          data:
+            topic: '{{ repeat.item.topic }}'
+            payload: '{{ repeat.item.payload }}'
+            retain: '{{ repeat.item.retain }}'
+  - action: shell_command.pve_mqtt_commit
+mode: single
+
+## Resulting entry in automations.yaml from adding the above:
+- id: '1795853094063'
+  alias: PVE - sync MQTT
+  triggers:
+  - trigger: time_pattern
+    minutes: /1
+  actions:
+  - action: shell_command.pve_mqtt_sync
+    response_variable: gen
+  - condition: template
+    value_template: '{{ gen.returncode == 0 }}'
+  - repeat:
+      for_each: '{{ gen.stdout | from_json }}'
+      sequence:
+      - action: mqtt.publish
+        data:
+          topic: '{{ repeat.item.topic }}'
+          payload: '{{ repeat.item.payload }}'
+          retain: '{{ repeat.item.retain }}'
+  - action: shell_command.pve_mqtt_commit
+  mode: single
